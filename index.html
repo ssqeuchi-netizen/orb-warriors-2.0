@@ -1090,6 +1090,96 @@
     btnH.className = 'ability-btn' + (player.healCdLeft <= 0 ? ' ready' : ' cooldown');
   }
 
+  // ========== VISUAL UPGRADE HELPERS ==========
+  function drawArenaDetails(arena) {
+    const t = performance.now() * 0.001;
+    const left = Math.floor(camera.x / 320) * 320;
+    const top = Math.floor(camera.y / 320) * 320;
+    CTX.save();
+    // Large inset arena lanes and floor plates.
+    CTX.strokeStyle = arena.glow + '88'; CTX.lineWidth = 2;
+    CTX.strokeRect(90, 90, WORLD_W-180, WORLD_H-180);
+    CTX.strokeStyle = arena.grid; CTX.lineWidth = 1;
+    for (let x=left; x<camera.x+W+320; x+=320) {
+      for (let y=top; y<camera.y+H+320; y+=320) {
+        const cx=x+160, cy=y+160;
+        CTX.fillStyle = ((Math.floor(x/320)+Math.floor(y/320))%2===0) ? 'rgba(255,255,255,.018)' : 'rgba(0,0,0,.045)';
+        CTX.fillRect(x,y,320,320);
+        CTX.beginPath(); CTX.arc(cx,cy,72,0,Math.PI*2); CTX.stroke();
+        CTX.beginPath(); CTX.arc(cx,cy,58,0,Math.PI*2); CTX.stroke();
+        CTX.beginPath(); CTX.moveTo(cx-92,cy); CTX.lineTo(cx+92,cy); CTX.moveTo(cx,cy-92); CTX.lineTo(cx,cy+92); CTX.stroke();
+        // Four small glowing floor nodes at each plate corner.
+        for (const [ox,oy] of [[-132,-132],[132,-132],[-132,132],[132,132]]) {
+          CTX.beginPath(); CTX.arc(cx+ox,cy+oy,4+Math.sin(t*2+cx*.01+cy*.01)*1.2,0,Math.PI*2);
+          CTX.fillStyle=arena.glow; CTX.shadowColor=arena.glow; CTX.shadowBlur=10; CTX.fill(); CTX.shadowBlur=0;
+        }
+      }
+    }
+    // Map-specific structures around the arena, kept away from the center of each tile.
+    const accent = [ '#38bdf8', '#fb923c', '#34d399', '#7dd3fc' ][currentMap] || '#38bdf8';
+    for (let x=160; x<WORLD_W; x+=640) for (let y=160; y<WORLD_H; y+=640) {
+      const ox=x+((Math.floor(y/640)%2)*160), oy=y;
+      if (ox<camera.x-100 || ox>camera.x+W+100 || oy<camera.y-100 || oy>camera.y+H+100) continue;
+      CTX.save(); CTX.translate(ox,oy);
+      CTX.fillStyle='rgba(3,8,20,.62)'; CTX.strokeStyle=accent+'99'; CTX.lineWidth=2;
+      CTX.shadowColor=accent; CTX.shadowBlur=14;
+      CTX.beginPath(); CTX.moveTo(-26,-38); CTX.lineTo(26,-38); CTX.lineTo(38,-26); CTX.lineTo(38,26); CTX.lineTo(26,38); CTX.lineTo(-26,38); CTX.lineTo(-38,26); CTX.lineTo(-38,-26); CTX.closePath(); CTX.fill(); CTX.stroke();
+      CTX.shadowBlur=0; CTX.fillStyle=accent+'55'; CTX.fillRect(-5,-24,10,48); CTX.fillRect(-24,-5,48,10);
+      CTX.restore();
+    }
+    // Soft moving ambient light pools.
+    const glow=CTX.createRadialGradient(camera.x+W*.72,camera.y+H*.22,4,camera.x+W*.72,camera.y+H*.22,Math.max(W,H)*.55);
+    glow.addColorStop(0,accent+'12'); glow.addColorStop(1,'rgba(0,0,0,0)'); CTX.fillStyle=glow; CTX.fillRect(camera.x,camera.y,W,H);
+    CTX.restore();
+  }
+
+  function drawAnimeWarrior(p) {
+    const t=performance.now()*.001;
+    const moving=Math.min(1,Math.hypot(p.vx||0,p.vy||0)/Math.max(1,p.speed||280));
+    const bob=Math.sin(t*12)*2.2*moving;
+    const step=Math.sin(t*13)*5*moving;
+    const hair=p.id==='looksmaxer'?'#f8fafc':(p.id==='phantom'?'#24183b':(p.id==='titan'?'#5b3426':p.color));
+    const outfit=p.id==='looksmaxer'?'#101827':(p.id==='titan'?'#34231c':'#111a2b');
+    const accent=p.color;
+    CTX.save(); CTX.translate(p.x,p.y); CTX.rotate(p.angle+Math.PI/2);
+    // Ground shadow and aura rings.
+    CTX.save(); CTX.rotate(-(p.angle+Math.PI/2));
+    CTX.fillStyle='rgba(0,0,0,.38)'; CTX.beginPath(); CTX.ellipse(0,13,23,10,0,0,Math.PI*2); CTX.fill(); CTX.restore();
+    const pulse=1+Math.sin(t*4)*.055;
+    CTX.save(); CTX.scale(pulse,pulse); CTX.strokeStyle=accent+'66'; CTX.lineWidth=2; CTX.shadowColor=accent; CTX.shadowBlur=18;
+    CTX.beginPath(); CTX.ellipse(0,1,23,31,0,0,Math.PI*2); CTX.stroke(); CTX.restore(); CTX.shadowBlur=0;
+    // Coat tails and legs, animated with movement.
+    CTX.fillStyle=outfit; CTX.beginPath(); CTX.moveTo(-10,4); CTX.lineTo(-18,25+step*.25); CTX.lineTo(-5,21); CTX.lineTo(0,9); CTX.lineTo(7,22); CTX.lineTo(19,25-step*.25); CTX.lineTo(11,3); CTX.closePath(); CTX.fill();
+    CTX.strokeStyle=accent; CTX.globalAlpha=.8; CTX.lineWidth=2; CTX.beginPath(); CTX.moveTo(-13,18); CTX.lineTo(-5,10); CTX.moveTo(13,18); CTX.lineTo(5,10); CTX.stroke(); CTX.globalAlpha=1;
+    // Boots and legs.
+    CTX.fillStyle='#080d18'; CTX.beginPath(); CTX.roundRect(-11,11+step*.35,8,17,3); CTX.roundRect(3,11-step*.35,8,17,3); CTX.fill();
+    CTX.fillStyle=accent; CTX.fillRect(-11,23+step*.35,8,3); CTX.fillRect(3,23-step*.35,8,3);
+    // Torso with layered jacket and chest emblem.
+    CTX.fillStyle=outfit; CTX.beginPath(); CTX.moveTo(-12,-9); CTX.lineTo(-9,-17); CTX.lineTo(9,-17); CTX.lineTo(13,-8); CTX.lineTo(10,11); CTX.lineTo(-10,11); CTX.closePath(); CTX.fill();
+    CTX.strokeStyle=accent; CTX.lineWidth=1.8; CTX.beginPath(); CTX.moveTo(-9,-13); CTX.lineTo(0,-4); CTX.lineTo(9,-13); CTX.stroke();
+    CTX.fillStyle=accent; CTX.shadowColor=accent; CTX.shadowBlur=10; CTX.beginPath(); CTX.arc(0,1,3.2,0,Math.PI*2); CTX.fill(); CTX.shadowBlur=0;
+    // Arms and gloves.
+    CTX.strokeStyle=outfit; CTX.lineWidth=7; CTX.lineCap='round'; CTX.beginPath(); CTX.moveTo(-10,-11); CTX.lineTo(-17,-1+bob); CTX.moveTo(10,-11); CTX.lineTo(17,-1-bob); CTX.stroke();
+    CTX.strokeStyle=accent; CTX.lineWidth=3; CTX.beginPath(); CTX.moveTo(-17,-2+bob); CTX.lineTo(-18,3+bob); CTX.moveTo(17,-2-bob); CTX.lineTo(18,3-bob); CTX.stroke();
+    // Neck and face.
+    CTX.fillStyle='#e9c7b0'; CTX.fillRect(-4,-21,8,7);
+    CTX.fillStyle='#f1d2bd'; CTX.beginPath(); CTX.ellipse(0,-27+bob*.25,10,12,0,0,Math.PI*2); CTX.fill();
+    // Hair cap and signature anime spikes.
+    CTX.fillStyle=hair; CTX.beginPath(); CTX.moveTo(-10,-29); CTX.lineTo(-14,-43); CTX.lineTo(-5,-37); CTX.lineTo(-2,-49); CTX.lineTo(3,-38); CTX.lineTo(12,-45); CTX.lineTo(10,-31); CTX.closePath(); CTX.fill();
+    CTX.beginPath(); CTX.moveTo(-9,-29); CTX.quadraticCurveTo(0,-39,10,-30); CTX.lineTo(8,-24); CTX.lineTo(-8,-24); CTX.closePath(); CTX.fill();
+    // Eyes and face details.
+    CTX.fillStyle=p.id==='looksmaxer'?'#2563eb':'#17243a'; CTX.fillRect(-6,-28,4,2.5); CTX.fillRect(2,-28,4,2.5);
+    CTX.strokeStyle='rgba(30,20,25,.7)'; CTX.lineWidth=1; CTX.beginPath(); CTX.moveTo(-5,-22); CTX.lineTo(4,-22); CTX.stroke();
+    // Directional energy blade/gauntlet highlights.
+    CTX.fillStyle=accent; CTX.shadowColor=accent; CTX.shadowBlur=12; CTX.beginPath(); CTX.ellipse(0,-13,2.2,7,0,0,Math.PI*2); CTX.fill(); CTX.shadowBlur=0;
+    CTX.restore();
+    // Shield and movement aura remain readable around the full character.
+    if (p.invuln>0 || p.shieldTimer>0) {
+      CTX.save(); CTX.strokeStyle='#8be9ff'; CTX.lineWidth=3; CTX.shadowColor='#38bdf8'; CTX.shadowBlur=22;
+      CTX.beginPath(); CTX.ellipse(p.x,p.y,p.radius+17,p.radius+23,0,0,Math.PI*2); CTX.stroke(); CTX.restore();
+    }
+  }
+
   // ========== DRAW ==========
   function draw() {
     const arena = MAPS[currentMap];
@@ -1111,6 +1201,9 @@
     const startGX = Math.floor(camera.x/grid)*grid, startGY = Math.floor(camera.y/grid)*grid;
     for (let x = startGX; x <= camera.x+W+grid; x += grid) { CTX.beginPath(); CTX.moveTo(x,camera.y-2); CTX.lineTo(x,camera.y+H+2); CTX.stroke(); }
     for (let y = startGY; y <= camera.y+H+grid; y += grid) { CTX.beginPath(); CTX.moveTo(camera.x-2,y); CTX.lineTo(camera.x+W+2,y); CTX.stroke(); }
+
+    // Rich arena dressing: deterministic floor panels, luminous lanes and landmarks.
+    drawArenaDetails(arena);
 
     // Player trail
     for (const t of player.trail) {
@@ -1194,64 +1287,8 @@
       CTX.beginPath(); CTX.arc(player.x,player.y,radius,0,Math.PI*2); CTX.strokeStyle='#a78bfa'; CTX.lineWidth=5; CTX.shadowColor='#7c3aed'; CTX.shadowBlur=28; CTX.stroke(); CTX.shadowBlur=0;
       CTX.fillStyle='#fff'; CTX.font='bold 24px system-ui'; CTX.textAlign='center'; CTX.fillText('THE VOID HORIZON · '+Math.ceil(player.domainTimer)+'s',player.x,player.y-radius+34);
     }
-    // Player
-    const p = player;
-    if (p.id === 'looksmaxer') {
-      CTX.save(); CTX.translate(p.x,p.y); CTX.rotate(p.angle);
-      CTX.shadowColor='#38bdf8'; CTX.shadowBlur=20;
-      CTX.fillStyle='#111827'; CTX.beginPath(); CTX.ellipse(0,3,15,19,0,0,Math.PI*2); CTX.fill();
-      CTX.fillStyle='#e5e7eb'; CTX.beginPath(); CTX.arc(2,-8,12,0,Math.PI*2); CTX.fill();
-      CTX.fillStyle='#f8fafc'; CTX.beginPath(); CTX.moveTo(-9,-16); CTX.lineTo(-17,-27); CTX.lineTo(-5,-22); CTX.lineTo(0,-34); CTX.lineTo(5,-22); CTX.lineTo(16,-29); CTX.lineTo(12,-13); CTX.closePath(); CTX.fill();
-      CTX.fillStyle='#2563eb'; CTX.beginPath(); CTX.ellipse(6,-7,3.2,2.2,0,0,Math.PI*2); CTX.fill(); CTX.beginPath(); CTX.ellipse(-1,-7,3.2,2.2,0,0,Math.PI*2); CTX.fill();
-      CTX.fillStyle='#0b1020'; CTX.fillRect(-10,8,23,7); CTX.restore();
-      if (p.invuln>0) { CTX.beginPath(); CTX.arc(p.x,p.y,p.radius+13,0,Math.PI*2); CTX.strokeStyle='#38bdf8'; CTX.lineWidth=3; CTX.shadowColor='#38bdf8'; CTX.shadowBlur=22; CTX.stroke(); CTX.shadowBlur=0; }
-    } else {
-    // outer glow
-    CTX.beginPath();
-    CTX.arc(p.x, p.y, p.radius + 10, 0, Math.PI * 2);
-    CTX.fillStyle = p.color + '25';
-    CTX.fill();
-
-    // body
-    CTX.beginPath();
-    CTX.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-    const orbGrad = CTX.createRadialGradient(p.x-p.radius*.35,p.y-p.radius*.4,2,p.x,p.y,p.radius*1.2);
-    orbGrad.addColorStop(0,'#ffffff'); orbGrad.addColorStop(.22,p.color); orbGrad.addColorStop(1,'#10172b');
-    CTX.fillStyle = orbGrad;
-    CTX.shadowColor = p.color;
-    CTX.shadowBlur = 18;
-    CTX.fill();
-    CTX.shadowBlur = 0;
-
-    // glossy core and direction indicator
-    CTX.beginPath(); CTX.arc(p.x-p.radius*.28,p.y-p.radius*.32,4,0,Math.PI*2); CTX.fillStyle='rgba(255,255,255,.85)'; CTX.fill();
-    CTX.beginPath();
-    CTX.moveTo(p.x + Math.cos(p.angle) * (p.radius + 4), p.y + Math.sin(p.angle) * (p.radius + 4));
-    CTX.lineTo(p.x + Math.cos(p.angle + 2.5) * p.radius * 0.6, p.y + Math.sin(p.angle + 2.5) * p.radius * 0.6);
-    CTX.lineTo(p.x + Math.cos(p.angle - 2.5) * p.radius * 0.6, p.y + Math.sin(p.angle - 2.5) * p.radius * 0.6);
-    CTX.closePath();
-    CTX.fillStyle = '#fff';
-    CTX.fill();
-
-    // invuln flash
-    if (p.invuln > 0 && Math.floor(p.invuln * 12) % 2 === 0) {
-      CTX.beginPath();
-      CTX.arc(p.x, p.y, p.radius + 3, 0, Math.PI * 2);
-      CTX.strokeStyle = '#fff';
-      CTX.lineWidth = 2;
-      CTX.stroke();
-    }
-
-    // fly / burst indicator
-    if (p.flyTimer > 0 || p.burstTimer > 0) {
-      CTX.beginPath();
-      CTX.arc(p.x, p.y, p.radius + 16, 0, Math.PI * 2);
-      CTX.strokeStyle = p.color + '88';
-      CTX.lineWidth = 2;
-      CTX.stroke();
-    }
-    CTX.restore();
-    }
+    // Anime warrior characters with layered silhouettes, costume details and animated aura.
+    drawAnimeWarrior(player);
     // Close the world-camera transform once. Draw the player only at
     // their actual world position; no second screen-space copy is needed.
     CTX.restore();
